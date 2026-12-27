@@ -54,9 +54,9 @@
   }
 
   // Entrada da medalha ao abrir (estilo conquista do Apple Watch): vem de longe girando e desacelera
-  let intro = reduz ? 1 : 0; const t0 = performance.now();
+  let intro = reduz ? 1 : 0, t0 = 0;
   const quart = t => 1 - Math.pow(1 - t, 4);
-  function rodaIntro(agora) { intro = lim((agora - t0) / 1900); quadro(); if (intro < 1) requestAnimationFrame(rodaIntro); }
+  function rodaIntro(agora) { intro = lim((agora - t0) / 1200); quadro(); if (intro < 1) requestAnimationFrame(rodaIntro); }
 
 
   // Energia no contorno externo da logo (pontos tirados do próprio arquivo da logo)
@@ -88,8 +88,8 @@
     if (reduz) return;
 
     const ei = quart(intro);
-    const giro = sai(faixa(p, 0, .6));                   // gira rápido e desacelera, como inércia
-    const sobe = sai(faixa(p, .58, .9));
+    const giro = sai(faixa(p, 0, .42));                   // gira rápido e desacelera, como inércia
+    const sobe = sai(faixa(p, .28, .55));
     const mobile = innerWidth < 760;
     // posição final: centralizado no espaço livre entre o menu e o texto
     const hBase = simbolo.offsetHeight, topoMenu = menu.offsetHeight + 14, topoTexto = texto.offsetTop - 18;
@@ -105,27 +105,27 @@
 
 
     // Raio cruza por cima do ícone, de cima a baixo
-    const desce = sai(faixa(p, .14, .44));
+    const desce = sai(faixa(p, .06, .28));
     tronco.forEach(g => g.querySelectorAll('path').forEach(c => c.style.strokeDashoffset = 1 - desce));
     galhos.forEach(g => { const f = +g.dataset.inicio, k = sai(faixa(desce, f, f + .3));
       g.querySelectorAll('path').forEach(c => c.style.strokeDashoffset = 1 - k); });
-    const pisca = p > .42 && p < .58 ? (Math.sin(p * 240) > -.2 ? 1 : .3) : 1;
-    raio.style.opacity = (1 - faixa(p, .5, .62)) * pisca;
+    const pisca = p > .26 && p < .4 ? (Math.sin(p * 240) > -.2 ? 1 : .3) : 1;
+    raio.style.opacity = (1 - faixa(p, .32, .44)) * pisca;
 
     // Quando o raio chega: energia percorre o contorno externo, por trás da logo
-    const carga = faixa(p, .36, .66), flash = Math.sin(Math.PI * carga);
+    const carga = faixa(p, .2, .48), flash = Math.sin(Math.PI * carga);
     const fimIntro = faixa(intro, .7, 1);
     const energia = Math.max(flash, Math.sin(Math.PI * fimIntro));
     aura.querySelectorAll('path').forEach(c => { c.style.opacity = (c.classList.contains('halo') ? .45 : .9) * energia;
       c.style.strokeDashoffset = -(carga * 1.6 + fimIntro * .8); });
     brilho.style.opacity = (.6 + .4 * flash - .35 * sobe) * ei;
 
-    const t = sai(faixa(p, .6, .9));
+    const t = sai(faixa(p, .3, .55));
     texto.style.opacity = t;
     texto.style.transform = `translateY(${(1 - t) * 26}px)`;
     texto.style.filter = t < 1 ? `blur(${(1 - t) * 10}px)` : 'none';
     texto.style.pointerEvents = t > .5 ? 'auto' : 'none';
-    numero.textContent = fmt(2000 * sai(faixa(p, .66, 1)));
+    numero.textContent = fmt(2000 * sai(faixa(p, .34, .7)));
     dica.style.opacity = (1 - faixa(p, 0, .08)) * faixa(intro, .8, 1);
     fundo.style.opacity = .12 + .2 * t;
   }
@@ -135,7 +135,11 @@
   addEventListener('resize', () => { gerarRaio(); agenda(); });
   const fixo = new URLSearchParams(location.search).get('intro'); // só para conferência
   if (fixo !== null) intro = +fixo;
-  if (!reduz) { gerarRaio(); if (fixo === null) requestAnimationFrame(rodaIntro); }
+  if (!reduz) { gerarRaio(); if (fixo === null) {
+    // o giro só começa com a logo pronta; se ela falhar ou demorar demais, segue mesmo assim
+    const logo = $('.moeda__logo'), espera = new Promise(r => setTimeout(r, 4000));
+    Promise.race([logo.decode().catch(() => {}), espera]).then(() => { t0 = performance.now(); requestAnimationFrame(rodaIntro); });
+  } }
   quadro();
 
   // Entradas suaves, com pequeno atraso entre irmãos
